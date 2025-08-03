@@ -1,0 +1,63 @@
+# docker-compose.yml
+
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: multitenant-ecommerce
+    container_name: multitenant-app
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+    networks:
+      - multitenant-network
+
+  webserver:
+    image: nginx:alpine
+    container_name: multitenant-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./:/var/www
+      - ./docker/nginx:/etc/nginx/conf.d
+    networks:
+      - multitenant-network
+
+  database:
+    image: mysql:8.0
+    container_name: multitenant-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: multitenant_central
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_PASSWORD: secret
+      MYSQL_USER: multitenant
+    volumes:
+      - multitenant-data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - multitenant-network
+
+  redis:
+    image: redis:alpine
+    container_name: multitenant-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - multitenant-network
+
+networks:
+  multitenant-network:
+    driver: bridge
+
+volumes:
+  multitenant-data:
+    driver: local
